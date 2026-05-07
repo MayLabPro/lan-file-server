@@ -363,6 +363,79 @@
         .grid {
           grid-template-columns: 1fr;
         }
+        .tree-panel {
+          max-height: 56vh;
+        }
+      }
+      @media (max-width: 640px) {
+        .shell {
+          width: 100%;
+          margin: 10px auto;
+          padding: 10px;
+        }
+        .hero {
+          border-radius: 14px;
+          padding: 14px;
+        }
+        .hero h1 {
+          font-size: 22px;
+        }
+        .card {
+          border-radius: 14px;
+          padding: 12px;
+        }
+        .row {
+          gap: 6px;
+        }
+        button,
+        .btn-file {
+          width: 100%;
+          justify-content: center;
+          padding: 10px 12px;
+        }
+        .path-tag {
+          width: 100%;
+        }
+        .urls {
+          flex-direction: column;
+          align-items: stretch;
+        }
+        .url-link {
+          width: 100%;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+        .tree-panel {
+          padding: 8px;
+          max-height: 52vh;
+        }
+        .tree-line {
+          grid-template-columns: auto minmax(0, 1fr);
+          row-gap: 2px;
+        }
+        .tree-line.no-actions {
+          grid-template-columns: auto minmax(0, 1fr);
+        }
+        .tree-actions {
+          grid-column: 2;
+          justify-self: start;
+          flex-wrap: wrap;
+          margin-left: 8px;
+        }
+        .tree-name {
+          max-width: 100%;
+        }
+        .queue-item {
+          grid-template-columns: 1fr auto;
+        }
+        .queue-item .text-btn {
+          grid-column: 1 / -1;
+          justify-self: end;
+        }
+        .progress-wrap {
+          padding: 8px;
+        }
       }
     </style>
   </head>
