@@ -74,6 +74,7 @@
         display: flex;
         flex-wrap: wrap;
         gap: 8px;
+        align-items: center;
         margin-bottom: 10px;
       }
       .urls {
@@ -136,6 +137,8 @@
       }
       .path-tag {
         color: #45577a;
+        display: inline-flex;
+        align-items: center;
       }
       .tree-panel {
         border: 1px solid #dbe4fb;
@@ -153,6 +156,9 @@
         grid-template-columns: auto 1fr auto;
         gap: 6px;
         align-items: center;
+      }
+      .tree-line.no-actions {
+        grid-template-columns: auto 1fr;
       }
       .tree-toggle {
         width: 22px;
@@ -179,6 +185,7 @@
         display: inline-flex;
         align-items: center;
         gap: 6px;
+        width: 100%;
       }
       .tree-label:hover {
         background: #edf2ff;
@@ -187,6 +194,16 @@
         background: #dfe8ff;
         color: #0f3cc4;
         font-weight: 600;
+      }
+      .tree-meta {
+        color: #7281a5;
+        font-size: 12px;
+        margin-left: auto;
+      }
+      .tree-name {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
       }
       .tree-actions {
         display: inline-flex;
@@ -441,11 +458,12 @@
       const pendingKeys = new Set();
       let activeModalResolver = null;
 
-      function makeNode(path, name, type) {
+      function makeNode(path, name, type, size = null) {
         return {
           path,
           name,
           type,
+          size,
           loaded: false,
           expanded: false,
           children: []
@@ -518,9 +536,10 @@
           const cached = treeNodeMap.get(item.path);
           if (cached && cached.type === item.type) {
             cached.name = item.name;
+            cached.size = item.size ?? null;
             return cached;
           }
-          const child = makeNode(item.path, item.name, item.type);
+          const child = makeNode(item.path, item.name, item.type, item.size ?? null);
           treeNodeMap.set(item.path, child);
           return child;
         });
@@ -581,6 +600,9 @@
         const line = document.createElement("div");
         line.className = "tree-line";
         line.style.paddingLeft = `${depth * 10}px`;
+        if (!node.path) {
+          line.classList.add("no-actions");
+        }
 
         const toggle = document.createElement("button");
         toggle.className = "tree-toggle";
@@ -615,7 +637,8 @@
         const label = document.createElement("button");
         label.className = "tree-label";
         const iconSvg = getNodeIconSvg(node.type, node.expanded);
-        label.innerHTML = `<span class="tree-icon">${iconSvg}</span><span>${escapeHtml(node.name)}</span>`;
+        const meta = node.type === "file" ? `<span class="tree-meta">${formatBytes(node.size || 0)}</span>` : "";
+        label.innerHTML = `<span class="tree-icon">${iconSvg}</span><span class="tree-name">${escapeHtml(node.name)}</span>${meta}`;
         if (node.type === "directory" && node.path === selectedPath) {
           label.classList.add("active");
         }
@@ -670,7 +693,7 @@
           if (node.children.length === 0 && node.loaded) {
             const empty = document.createElement("div");
             empty.className = "tree-empty";
-            empty.style.paddingLeft = `${(depth + 1) * 20}px`;
+            empty.style.paddingLeft = `${depth * 10 + 36}px`;
             empty.textContent = "空目录";
             container.appendChild(empty);
           } else if (node.children.length > 0) {
@@ -863,6 +886,23 @@
         }));
       }
 
+      function summarizeFolderSelection(items) {
+        const rootSet = new Set();
+        let totalBytes = 0;
+        for (const item of items) {
+          totalBytes += item.file?.size || 0;
+          const rel = cleanPath(item.relativePath || "");
+          const root = rel.split("/")[0] || "未命名文件夹";
+          rootSet.add(root);
+        }
+        return {
+          folderCount: rootSet.size,
+          fileCount: items.length,
+          totalBytes,
+          folderNames: Array.from(rootSet).slice(0, 5)
+        };
+      }
+
       async function collectDroppedFiles(dataTransfer) {
         const items = Array.from(dataTransfer.items || []);
         const entries = items
@@ -1021,9 +1061,23 @@
         addFilesToQueue(items, "文件选择");
       };
 
-      folderInput.onchange = () => {
+      folderInput.onchange = async () => {
         const items = itemsFromInput(folderInput.files);
         folderInput.value = "";
+        if (!items.length) return;
+        const summary = summarizeFolderSelection(items);
+        const previewNames =
+          summary.folderNames.length > 0 ? `\n示例：${summary.folderNames.join("、")}` : "";
+        const ok = await showConfirm({
+          title: "加入待上传列表",
+          message: `已选择 ${summary.folderCount} 个文件夹，${summary.fileCount} 个文件，总计 ${formatBytes(summary.totalBytes)}。${previewNames}\n\n是否加入待上传列表？`,
+          confirmText: "加入列表",
+          cancelText: "取消"
+        });
+        if (!ok) {
+          setStatus("已取消将文件夹加入待上传列表。", "ok");
+          return;
+        }
         addFilesToQueue(items, "文件夹选择");
       };
 
